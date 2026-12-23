@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FloodSense</title>
+<meta name="description" content="FloodSense: flood warnings, a live flood map, shelters and neighbours helping each other in Taman Sri Muda, Shah Alam.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+<header>
+ <div class="grid">
+  <a class="word" href="#home" style="--c:1/5;--t:1/3">FloodSense</a>
+  <nav id="nav" aria-label="Main" style="--c:5/13;--t:3/9">
+   <a href="#home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Home</span></a>
+   <a href="#map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Map</span></a>
+   <a href="#report"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Report</span></a>
+   <a href="#emergency"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5L21.5 20h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><span>Emergency</span></a>
+   <a href="#neighbours"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg><span>Neighbours</span></a>
+  </nav>
+ </div>
+</header>
+<div class="offline" id="offline" role="status" hidden><div class="grid"><p>Can't connect to FloodSense. Trying again…</p></div></div>
+
+<main>
+<!-- Home -->
+<section class="view" id="v-home">
+ <div class="status">
+  <div class="grid">
+   <div style="--c:1/11">
+    <p class="cap" id="updated">Loading…</p>
+    <p class="label" id="label" hidden></p>
+    <h1 id="title"></h1>
+    <p class="msg" id="message"></p>
+   </div>
+  </div>
+ </div>
+
+ <div class="grid part">
+  <div class="todo" style="--c:1/8">
+   <h2 class="hd">What to do now</h2>
+   <ol class="steps" id="steps"></ol>
+   <div class="actions" id="homeActions"></div>
+  </div>
+  <div style="--c:9/13;--t:1/5" class="scalecol">
+   <h2 class="hd">Water at your home</h2>
+   <div class="scale" aria-hidden="true">
+    <div class="band" id="band"></div>
+    <div class="tick" style="top:0"><span>Chest</span><span>1.5 m</span></div>
+    <div class="tick" style="top:33.333%"><span>Waist</span><span>1 m</span></div>
+    <div class="tick" style="top:66.667%"><span>Knee</span><span>0.5 m</span></div>
+    <div class="tick g" style="top:100%"><span>Ground</span><span>0 m</span></div>
+   </div>
+   <p class="wl" id="wl"></p>
+  </div>
+ </div>
+
+ <div class="grid part">
+  <div style="--c:1/7">
+   <h2 class="hd">River level</h2>
+   <div class="river"><p class="num" id="rnow"></p><p class="trend" id="rtrend"></p></div>
+   <div class="rmeter" aria-hidden="true"><span id="rbar"></span></div>
+   <div class="rscale cap" aria-hidden="true"><span>0 m</span><span id="rmax"></span></div>
+   <p class="rtext" id="rtext"></p>
+   <p class="cap" style="margin-top:16px">Forecast from river sensors, rain radar and reports from neighbours.</p>
+  </div>
+  <div style="--c:8/13">
+   <h2 class="hd">Latest updates</h2>
+   <ol class="rows" id="alerts"></ol>
+  </div>
+ </div>
+</section>
+
+<!-- Map -->
+<section class="view" id="v-map">
+ <div class="grid page">
+  <div class="maphead" style="--c:1/13">
+   <div>
+    <h2>Flood map</h2>
+    <p class="intro">See where the water is, where the shelters are and who needs rescue.</p>
+   </div>
+   <div class="mapctl">
+    <div class="actions">
+     <button type="button" class="btn" id="findMe">Show my location</button>
+     <button type="button" class="btn sec" id="findArea">Show flood area</button>
+    </div>
+    <p class="cap locnote" id="maploc"></p>
+   </div>
+  </div>
+  <div class="mapcol" style="--c:1/9">
+   <div id="mapbox" role="region" aria-label="Flood map"></div>
+   <p id="mapnote" class="cap" hidden style="margin-top:8px">The map couldn't load. Check your internet connection.</p>
+  </div>
+  <aside class="aside" style="--c:9/13">
+   <h3>Colours on the map</h3>
+   <ul class="legend">
+    <li><span class="dot" style="--x:var(--ankle)"></span>Water at ankle height</li>
+    <li><span class="dot" style="--x:var(--knee)"></span>Water at knee height</li>
+    <li><span class="dot" style="--x:var(--waist)"></span>Water at waist height or higher</li>
+    <li><span class="dot ring" style="--x:var(--waist)"></span>Report: someone is trapped</li>
+    <li><span class="sosping"></span>SOS: someone asked for rescue</li>
+    <li><span class="boat" aria-hidden="true">🚤</span>Rescue boat</li>
+    <li><span class="dot" style="--x:var(--shelter)"></span>Shelter</li>
+    <li><span class="dot" style="--x:var(--you)"></span>You</li>
+    <li><span class="dot zone"></span>Area likely to flood</li>
+   </ul>
+   <h3 id="rcount">Flood reports</h3>
+   <p class="cap">Tap a report to see it on the map.</p>
+   <p class="err" id="maperr" hidden style="margin-top:12px"></p>
+   <ul class="rows" id="rlist"></ul>
+  </aside>
+ </div>
+</section>
+
+<!-- Report -->
+<section class="view" id="v-report">
+ <div class="grid page">
+  <div style="--c:3/11">
+   <h2>Report a flood</h2>
+   <p class="intro">Seen flood water? Tell your neighbours. It takes a few seconds.</p>
+   <form class="rform" id="rform" novalidate>
+    <fieldset>
+     <legend>How deep is the water?</legend>
+     <div class="depths" id="depths"></div>
+    </fieldset>
+    <label class="ck"><input type="checkbox" id="trapped" name="trapped">Someone is trapped and needs rescue</label>
+    <div class="f">
+     <label for="photo">Add a photo (optional)</label>
+     <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp,image/gif">
+     <img id="ppv" alt="Your photo" hidden>
+    </div>
+    <div class="f">
+     <label for="note">Anything else? (optional)</label>
+     <textarea id="note" name="note" rows="2" maxlength="200" placeholder="For example: road closed, drain overflowing"></textarea>
+    </div>
+    <div class="f">
+     <span class="lab">Location</span>
+     <div class="locrow"><p class="loctext"></p><button type="button" class="btn sec uselocation">Use my location</button></div>
+    </div>
+    <p class="err" id="rerr" hidden></p>
+    <div><button class="btn" type="submit" id="rsubmit">Send report</button></div>
+   </form>
+   <div class="done" id="rdone" hidden>
+    <h3 class="hd">Thank you! Your report is on the map.</h3>
+    <p>Your neighbours and the rescue team can see it now.</p>
+    <div class="actions"><a class="btn" href="#map">See it on the map</a><button type="button" class="btn sec" id="again">Report another flood</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- Emergency -->
+<section class="view" id="v-emergency">
+ <div class="sosband" id="sosband"><div class="grid" id="sosbox"></div></div>
+ <div class="grid page">
+  <div id="shelters" style="--c:1/7">
+   <h2 class="hd">Nearest shelters</h2>
+   <p class="cap" id="shelterfrom" style="margin-top:8px"></p>
+   <ul class="rows" id="slist"></ul>
+  </div>
+  <div id="bag" class="bagcol" style="--c:8/13">
+   <h2 class="hd">Emergency bag</h2>
+   <p style="margin-top:8px">Pack these now, so you can leave fast.</p>
+   <p class="cap" id="gtxt" style="margin-top:8px"></p>
+   <div class="meter"><span id="gbar"></span></div>
+   <ul class="rows" id="glist"></ul>
+  </div>
+ </div>
+ <dialog id="sosdlg" aria-labelledby="sostitle">
+  <h3 id="sostitle">Send SOS?</h3>
+  <p>The rescue team will get your location and come to you.</p>
+  <p class="cap"><span class="loctext"></span></p>
+  <div class="f">
+   <label for="ppl">How many people are with you?</label>
+   <select id="ppl"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5 or more</option></select>
+  </div>
+  <label class="ck"><input type="checkbox" id="vuln">Someone needs extra care (elderly, disabled, pregnant or a baby)</label>
+  <p class="err" id="soserr" hidden></p>
+  <div class="actions"><button type="button" class="btn sec" id="soscancel">Cancel</button><button type="button" class="btn red" id="sossend">Send SOS</button></div>
+ </dialog>
+</section>
+
+<!-- Neighbours -->
+<section class="view" id="v-neighbours">
+ <div class="grid page">
+  <div style="--c:1/5">
+   <h2>Neighbours</h2>
+   <p class="intro">Need something? Ask. Have something to share? Offer it.</p>
+  </div>
+  <form class="aform" id="aform" novalidate style="--c:6/13">
+   <div class="seg wide" role="radiogroup" aria-label="Do you need help or can you help?">
+    <label><input type="radio" name="akind" value="need" checked><span>I need help</span></label>
+    <label><input type="radio" name="akind" value="offer"><span>I can help</span></label>
+   </div>
+   <div class="f wide"><label for="atype">With what?</label><select id="atype"><option>Food and water</option><option>Boat</option><option>Transport</option><option>Medical</option><option>Shelter</option><option>Volunteers</option></select></div>
+   <div class="f wide"><label for="atext">Details</label><textarea id="atext" rows="2" maxlength="160" placeholder="What do you need, or what can you give?"></textarea></div>
+   <div class="f"><label for="aname">Your name</label><input type="text" id="aname" maxlength="30" autocomplete="given-name"></div>
+   <div class="f"><label for="aplace">Where are you?</label><input type="text" id="aplace" maxlength="40" placeholder="For example: Block C flats"></div>
+   <div class="wide"><button class="btn" type="submit" id="asubmit">Post</button></div>
+   <p class="err wide" id="aerr" hidden></p>
+  </form>
+  <div class="filters" id="afilter" style="--c:1/13"><button type="button" class="tb" data-f="all">All</button><button type="button" class="tb" data-f="need">Need help</button><button type="button" class="tb" data-f="offer">Can help</button></div>
+  <ul class="sub alist" id="alist" style="--c:1/13"></ul>
+ </div>
+</section>
+</main>
+
+<footer>
+ <div class="grid">
+  <div style="--c:1/7">
+   <p class="cap">FloodSense is a student project for GBH0033 Developing Workplace Skills.</p>
+   <p class="cap">The shelters are real flood relief centres, but their places left, the river and rain readings and the rescue are made up for the demo. Reports and posts are kept until the server restarts.</p>
+  </div>
+  <div class="demo" id="sim" style="--c:7/13">
+   <p class="cap">Demo: try another situation</p>
+   <div class="opts"><button type="button" class="tb" data-s="calm">No rain</button><button type="button" class="tb" data-s="rain">Heavy rain</button><button type="button" class="tb" data-s="warning">Flood warning</button><button type="button" class="tb" data-s="flood">Flooding</button></div>
+  </div>
+ </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>
